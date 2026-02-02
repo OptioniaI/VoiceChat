@@ -7,28 +7,104 @@ local Request = request or (http and http.request) or http_request or (fluxus an
 
 local Camera = Workspace.Camera
 
-function CustomImageAsset(filename, link, parent)
-    if not isfile(filename) then
-        local CustomImage = Request({Url = link, Method = "GET"}).Body
-        
-        writefile(filename, CustomImage)
+function CustomSoundAsset(filename, url, soundInstance)
+    if not filename or filename == "" then
+        warn("CustomSoundAsset: No filename provided")
+        return ""
     end
-
-    local CustomImage = Request({Url = link, Method = "GET"}).Body
-
-    parent.Image = getcustomasset(filename)
+    
+    local asset = ""
+    
+    if not url or url == "" or not url:match("^https?://") then
+        if isfile(filename) then
+            asset = getcustomasset(filename)
+        else
+            warn("CustomSoundAsset: File not found and no URL: " .. filename)
+            return ""
+        end
+    else
+        if not isfile(filename) then
+            local success, response = pcall(function()
+                return Request({
+                    Url = url,
+                    Method = "GET"
+                })
+            end)
+            
+            if not success or not response or not response.Body then
+                warn("CustomSoundAsset: Download failed for " .. filename .. " → " .. tostring(response))
+                return ""
+            end
+            
+            writefile(filename, response.Body)
+        end
+        
+        asset = getcustomasset(filename)
+    end
+    
+    if soundInstance and soundInstance:IsA("Sound") then
+        local success, err = pcall(function()
+            soundInstance.SoundId = asset
+        end)
+        if not success then
+            warn("CustomSoundAsset: Failed to set SoundId → " .. tostring(err))
+        end
+    end
+    
+    return asset
 end
 
-function CustomSoundAsset(filename, link, parent)
-    if not isfile(filename) then
-        local CustomSound = Request({Url = link, Method = "GET"}).Body
-        
-        writefile(filename, CustomSound)
+function CustomImageAsset(filename, url, imageInstance)
+    if not filename or filename == "" then
+        warn("CustomImageAsset: No filename provided")
+        return ""
     end
-
-    local CustomSound = Request({Url = link, Method = "GET"}).Body
-
-    parent.SoundId = getcustomasset(filename)
+    
+    local asset = ""
+    
+    if not url or url == "" or not url:match("^https?://") then
+        if isfile(filename) then
+            asset = getcustomasset(filename)
+        else
+            warn("CustomImageAsset: File not found and no URL: " .. filename)
+            return ""
+        end
+    else
+        if not isfile(filename) then
+            local success, response = pcall(function()
+                return Request({
+                    Url = url,
+                    Method = "GET"
+                })
+            end)
+            
+            if not success or not response or not response.Body then
+                warn("CustomImageAsset: Download failed for " .. filename .. " → " .. tostring(response))
+                return ""
+            end
+            
+            writefile(filename, response.Body)
+        end
+        
+        asset = getcustomasset(filename)
+    end
+    
+    if imageInstance then
+        local success, err = pcall(function()
+            if imageInstance:IsA("ImageLabel") or imageInstance:IsA("ImageButton") 
+               or imageInstance:IsA("Decal") or imageInstance:IsA("Texture") 
+               or imageInstance:IsA("Sky") then
+                imageInstance.Image = asset
+            else
+                warn("CustomImageAsset: Unsupported instance for .Image: " .. imageInstance.ClassName)
+            end
+        end)
+        if not success then
+            warn("CustomImageAsset: Failed to set Image → " .. tostring(err))
+        end
+    end
+    
+    return asset
 end
 
 if CoreGui:FindFirstChild("VoiceChatBypass") then
@@ -122,9 +198,9 @@ TrollSound.Volume = 1
 TrollSound.Parent = Camera
 
 BypassButton.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    CustomImageAsset("FlashImage.png", "https://cdn.discordapp.com/attachments/1465020799755751448/1465877246509187205/image.png?ex=697ffa12&is=697ea892&hm=03ee3e17710decbfc7e3af31d50060bfb987abf5f0ca5c70df2252e7adc8e8f3&", FlashImage)
-    CustomSoundAsset("Epstein.mp3", "https://cdn.discordapp.com/attachments/1465020799755751448/1465869319601786974/Epstein.mp3?ex=697ff2b0&is=697ea130&hm=caab482c5280f6c21c3a36a367ed9dc78552a912094340c264b316fb1bd61298&", TrollSound)
+    CustomImageAsset("FlashImage.png", "https://cdn.discordapp.com/attachments/1465020799755751448/1465877246509187205/image.png?ex=69814b92&is=697ffa12&hm=2dc97edf0f69b8de3402316c6ba7d4df68d05b9a16ee7a09dcf366683bf969d0&", FlashImage)
+
+    CustomSoundAsset("Epstein.mp3", "https://cdn.discordapp.com/attachments/1465020799755751448/1465869319601786974/Epstein.mp3?ex=69814430&is=697ff2b0&hm=405e8fd33acd02328dea200c92de94ba54d291305c52024344907c2dc9fa738c&", TrollSound)
     task.wait(1)
     pcall(function()
         TrollSound:Play()
